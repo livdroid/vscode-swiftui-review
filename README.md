@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icon.png" alt="" width="80" height="80">
+</p>
+
 # SwiftUI Review
 
 Review a Swift file for view composition, state ownership, identity, layout and accessibility. The review also examines Dynamic Type, spacing, color contrast and work that could be profiled in Instruments.
