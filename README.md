@@ -1,32 +1,50 @@
-# SwiftUI view review for VS Code
+# SwiftUI Review
 
-Open a Swift file and run **SwiftUI Review: Review SwiftUI views in this file** from the command palette, the editor context menu or the Explorer view. Review a view or modifier directly from the editor, including unsaved changes.
+Review a Swift file for view composition, state ownership, identity, layout and accessibility. The review also examines Dynamic Type, spacing, color contrast and work that could be profiled in Instruments.
 
-| Area | What the review looks for |
-| --- | --- |
-| State and composition | Ownership of local and injected state, observation scope, bindings, view identity and stable identifiers in changing collections |
-| Navigation and lifecycle | Route and sheet ownership, task cancellation, actor isolation and unexpected repeated work |
-| Performance and animation | Expensive work inside `body`, unnecessary invalidations, eager collections and broad animation scope. Performance hypotheses include an interaction and a measurement to check in Instruments. |
-| Adaptive layout | Fixed frames or stack constraints that can clip content on a narrow phone, in a short landscape window, in Split View or at accessibility Dynamic Type sizes |
-| Spacing and contrast | Comparable padding, stack spacing, list insets and explicit sRGB colors. The extension calculates contrast locally. Unresolved assets, materials and dynamic colors are flagged for verification. |
-| Accessibility and Swift idioms | VoiceOver, Reduce Motion, long translations, right-to-left layouts, and API availability relative to the project’s supported systems |
+## Quick start
 
-Expand a category and select a card’s line number to highlight the affected Swift code. **Apply suggested fix** requests an undoable change limited to a concrete finding’s range. A card marked ≈ suggests profiling in Instruments. A question mark explains missing context, including details that live in another source file or asset catalog.
+1. Install VS Code 1.85+ and sign in to Codex CLI or Claude Code on the machine hosting the workspace.
+2. Clone this repository and run `npm run package` (Python 3 required). In VS Code, choose **Extensions: Install from VSIX…** and select the generated file.
+3. Open a trusted workspace. In the review view, use **Select review provider** to choose Codex or Claude Code.
 
-The review criteria draw on Paul Hudson’s guidance on resizable layouts, navigation and accessibility, and Antoine van der Lee’s guidance on state ownership, identity and performance. [Paul Hudson’s SwiftUI Pro skill](https://github.com/twostraws/SwiftUI-Agent-Skill) · [Antoine van der Lee’s SwiftUI Expert skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)
+Open a Swift file and run **Review SwiftUI views in this file**. Click a finding to highlight its lines, **Ask a question** to discuss it or **Apply suggested fix** to edit the passage. The selected CLI receives the current buffer, including unsaved edits. Reports stay in memory until you quit VS Code. Each new report displays the provider and the model it reported.
 
-## Installation and development
+## Example review
 
-1. Install VS Code 1.85 or newer on the desktop and use a trusted workspace. Install and sign in to Codex CLI or Claude Code on the machine hosting the workspace.
-2. From this repository, run `npm run package` (Python 3 required). In VS Code, choose **Extensions: Install from VSIX…** and select the generated `swiftui-codex-0.3.0.vsix`.
-3. If VS Code cannot find Codex, set `swiftUiCodex.executable` to its absolute path. On Windows, point it to `codex.exe` if your launcher is a batch file.
+Open [ReadingSettings.swift](examples/ReadingSettings.swift), a deliberately flawed 100-line view. In a SwiftUI app, present `ReadingSettings()`, expand a bookmark and add another one.
 
-Press **F5** in this repository to start an Extension Development Host. Run `npm test` with Node.js 18 or newer to execute the test suite.
+**A bookmark changes identity every time its ID is read.** The computed `id` returns a new `UUID()` on each access. SwiftUI can recreate rows and lose their expanded state. Store the ID once per bookmark.
 
-## Review session
+![View identity finding linking the bookmark model to its use in ForEach.](docs/screenshots/identity.png)
 
-The interface and review answers are in English. **Ask a question** opens a chat with the selected provider about the selected finding and keeps follow-up questions in context until you close the chat tab. The last report for each file stays in memory across tab closures and window reloads. Quitting VS Code clears the reports.
+<details>
+<summary>A fixed row exceeds the proposed width</summary>
 
-Use **Select review provider** in the view toolbar or command palette to choose **Codex** (default) or **Claude Code** for this extension. You can also change `swiftUiCodex.provider` in Settings. Set `swiftUiCodex.claudeExecutable` if Claude Code is outside PATH. Start `claude` in a terminal and use `/login` if prompted.
+The summary row requests a 440-point frame inside a padded container. On a narrow window the row can extend beyond the visible content.
 
-The selected CLI receives the review source. Requests run in a temporary directory with structured output. Codex uses a read-only sandbox and Claude Code runs with built-in tools, hooks and session persistence disabled. The extension applies proposed edits through VS Code. Existing reports retain their original provider and model when the selection changes. The model line displays the identifier or identifiers reported by the CLI. If the CLI omits the model, the panel says so. Each new chat uses the selected provider throughout its conversation. [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
+![Small-screen finding highlighting the fixed-width frame.](docs/screenshots/compact.png)
+
+</details>
+
+<details>
+<summary>A small label has insufficient contrast</summary>
+
+The Library label uses explicit gray sRGB text on white. The calculated ratio is 2.84:1 for 12-point text.
+
+![The color contrast card shows the measured ratio and the affected SwiftUI label.](docs/screenshots/contrast.png)
+
+</details>
+
+## Token usage
+
+Across three initial Codex reviews of the same 100-line example file, the mean was **16,275 tokens per review**. The CLI reported an average of 15,082 input tokens (including 8,363 cached) and 1,193 output tokens. These measurements cover the initial review only. Model, cache reuse and findings affect usage. Claude Code was not benchmarked.
+
+## Sources
+
+- Paul Hudson’s SwiftUI Pro skill informed the checks for adaptive layouts, navigation and accessibility, including VoiceOver. [SwiftUI Pro](https://github.com/twostraws/swiftui-agent-skill)
+- Antoine van der Lee’s SwiftUI Expert skill informed the checks for state ownership, stable list identity and view update performance. [SwiftUI Expert](https://github.com/AvdLee/SwiftUI-Agent-Skill)
+
+## Development
+
+Press **F5** to launch the extension in a development window. Run `npm test` with Node.js 18+ to run its tests.
