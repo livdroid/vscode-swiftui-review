@@ -2,10 +2,12 @@
 
 Review a Swift file for view composition, state ownership, identity, layout and accessibility. The review also examines Dynamic Type, spacing, color contrast and work that could be profiled in Instruments.
 
+**[Download the VSIX · v0.3.0](https://github.com/livdroid/vscode-swiftui-review/releases/download/v0.3.0/swiftui-codex-0.3.0.vsix)**
+
 ## Quick start
 
 1. Install VS Code 1.85+ and sign in to Codex CLI or Claude Code on the machine hosting the workspace.
-2. Clone this repository and run `npm run package` (Python 3 required). In VS Code, choose **Extensions: Install from VSIX…** and select the generated file.
+2. Download the VSIX above. In VS Code, run **Extensions: Install from VSIX…** and select the downloaded file.
 3. Open a trusted workspace. In the review view, use **Select review provider** to choose Codex or Claude Code.
 
 Open a Swift file and run **Review SwiftUI views in this file**. Click a finding to highlight its lines, **Ask a question** to discuss it or **Apply suggested fix** to edit the passage. The selected CLI receives the current buffer, including unsaved edits. Reports stay in memory until you quit VS Code. Each new report displays the provider and the model it reported.
@@ -47,4 +49,4 @@ Across three initial Codex reviews of the same 100-line example file, the mean w
 
 ## Development
 
-Press **F5** to launch the extension in a development window. Run `npm test` with Node.js 18+ to run its tests.
+To build the VSIX from source, run `npm run package` (Python 3 required). Press **F5** to launch the extension in a development window. Run `npm test` with Node.js 18+ to run its tests.
