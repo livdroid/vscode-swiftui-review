@@ -22,7 +22,7 @@ function principleRow(id, result, doc, fixing) {
     const lines = p.start === p.end ? 'Line ' + p.start : 'Lines ' + p.start + '–' + p.end
     const excerpt = doc.lineAt(p.start - 1).text.trim().slice(0, 100)
     const measure = p.kind === 'profile'
-    const action = measure ? '' : `<button class="apply" data-index="${index}"${fixing ? ' disabled' : ''}>Apply with Codex</button>`
+    const action = measure ? '' : `<button class="apply" data-index="${index}"${fixing ? ' disabled' : ''}>Apply suggested fix</button>`
     return `<li class="finding"><button class="passage" data-index="${index}">
       <span>${lines}</span><code>${escape(excerpt)}</code>
     </button><p><strong>${measure ? 'Performance hypothesis' : warning ? 'Small-screen risk' : 'Problem'}</strong> ${escape(p.reason)}</p>
@@ -40,7 +40,7 @@ function principleRow(id, result, doc, fixing) {
 function renderPanel(doc, state) {
   const nonce = randomBytes(18).toString('base64')
   const body = state?.report
-    ? Object.keys(principles).map(id => principleRow(id, state.report[id], doc, Boolean(state.controller))).join('')
+    ? (state.report.engine ? '<p>' + escape(state.report.engine) + '</p>' : '') + Object.keys(principles).map(id => principleRow(id, state.report[id], doc, Boolean(state.controller))).join('')
     : (state?.message ? '<p role="status">' + escape(state.message) + '</p>' : '') +
       (state?.controller ? '' : '<button id="analyze">Review SwiftUI views in this file</button>')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">

@@ -1,8 +1,8 @@
 {
   "name": "swiftui-codex",
-  "displayName": "SwiftUI Review with Codex",
+  "displayName": "SwiftUI Review",
   "description": "Review SwiftUI view design, state, accessibility and performance with Instruments profiling suggestions.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "solid-local",
   "engines": {
     "vscode": "^1.85.0"
@@ -29,7 +29,7 @@
         {
           "type": "webview",
           "id": "swiftUiCodex.results",
-          "name": "SwiftUI Review with Codex",
+          "name": "SwiftUI Review",
           "contextualTitle": "SwiftUI"
         }
       ]
@@ -38,8 +38,14 @@
       {
         "command": "swiftUiCodex.analyze",
         "title": "Review SwiftUI views in this file",
-        "category": "SwiftUI Review with Codex",
+        "category": "SwiftUI Review",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "swiftUiCodex.selectProvider",
+        "title": "Select review provider",
+        "category": "SwiftUI Review",
+        "icon": "$(settings-gear)"
       }
     ],
     "menus": {
@@ -48,6 +54,11 @@
           "command": "swiftUiCodex.analyze",
           "when": "view == swiftUiCodex.results",
           "group": "navigation"
+        },
+        {
+          "command": "swiftUiCodex.selectProvider",
+          "when": "view == swiftUiCodex.results",
+          "group": "navigation@20"
         }
       ],
       "editor/context": [
@@ -59,13 +70,29 @@
       ]
     },
     "configuration": {
-      "title": "SwiftUI Review with Codex",
+      "title": "SwiftUI Review",
       "properties": {
         "swiftUiCodex.executable": {
           "type": "string",
           "default": "codex",
           "scope": "machine",
           "description": "Codex command on PATH or the absolute path to the executable (codex.exe on Windows)."
+        },
+        "swiftUiCodex.provider": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "claude"
+          ],
+          "default": "codex",
+          "scope": "machine",
+          "description": "CLI used for reviews, fixes and new chats."
+        },
+        "swiftUiCodex.claudeExecutable": {
+          "type": "string",
+          "default": "claude",
+          "scope": "machine",
+          "description": "Command name or absolute path to the Claude Code executable."
         }
       }
     }

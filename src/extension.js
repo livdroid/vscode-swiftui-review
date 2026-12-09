@@ -1,3 +1,4 @@
+const { configuredProvider, registerProviderPicker } = require('./provider')
 const vscode = require('vscode')
 const { createChats } = require('./chat')
 const { sessionCache } = require('./session')
@@ -13,6 +14,7 @@ function fingerprint(text) {
 
 function activate(context) {
   const { window, workspace, commands } = vscode
+  context.subscriptions.push(registerProviderPicker(vscode, 'swiftUiCodex'))
   const openChat = createChats(vscode, context, 'swiftUiCodex')
   const cache = sessionCache(context)
   function cacheWarning(error) {
@@ -103,13 +105,13 @@ function activate(context) {
     if (doc === activeDocument()) refresh()
   }
 
-  function withCodex(title, controller, task) {
-    const binary = workspace.getConfiguration('swiftUiCodex').get('executable', 'codex')
+  function withProvider(title, controller, task) {
+    const provider = configuredProvider(workspace.getConfiguration('swiftUiCodex'))
     return window.withProgress({ location: vscode.ProgressLocation.Notification, title, cancellable: true },
       async (_, token) => {
         const cancellation = token.onCancellationRequested(() => controller.abort())
         try {
-          return await task(binary)
+          return await task(provider)
         } finally {
           cancellation.dispose()
         }
@@ -134,8 +136,8 @@ function activate(context) {
     refresh()
     try {
       if (!view?.visible) await commands.executeCommand('swiftUiCodex.results.focus')
-      const report = await withCodex('SwiftUI review · ' + path.posix.basename(doc.uri.path), controller,
-        binary => analyze(binary, language, source, lineCount, controller.signal))
+      const report = await withProvider('SwiftUI review · ' + path.posix.basename(doc.uri.path), controller,
+        provider => analyze(provider, language, source, lineCount, controller.signal))
       if (states.get(doc) === state && version === doc.version && !controller.signal.aborted) {
         const entry = { language, digest: fingerprint(source), report }
         sessionReports.set(doc.uri.toString(), entry)
@@ -195,8 +197,8 @@ function activate(context) {
     state.controller = controller
     const title = 'Correction ' + principles[id] + ' · ' + path.posix.basename(doc.uri.path) + ' · L' + passage.start
     try {
-      const result = await withCodex(title, controller, binary =>
-        correct(binary, doc.languageId, source, principles[id], passage, controller.signal))
+      const result = await withProvider(title, controller, provider =>
+        correct(provider, doc.languageId, source, principles[id], passage, controller.signal))
       if (controller.signal.aborted || states.get(doc) !== state || doc.version !== state.version || doc.isClosed) return
       if (result.status === 'unavailable') {
         window.showInformationMessage('Fix not applied. ' + result.explanation)
@@ -211,7 +213,7 @@ function activate(context) {
       const range = new vscode.Range(start, end)
       const replacement = result.lines.join(doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n')
       if (doc.getText(range) === replacement) {
-        window.showInformationMessage('Codex returned the same code for this passage.')
+        window.showInformationMessage('The review provider returned the same code for this passage.')
         return
       }
       const applied = await editor.edit(builder => builder.replace(range, replacement))
