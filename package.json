@@ -1,0 +1,73 @@
+{
+  "name": "swiftui-codex",
+  "displayName": "SwiftUI avec Codex",
+  "description": "Qualité des vues SwiftUI, état, accessibilité et performances à mesurer dans Instruments.",
+  "version": "0.1.0",
+  "publisher": "solid-local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./src/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "python3 scripts/package.py"
+  },
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "swiftUiCodex.results",
+          "name": "SwiftUI avec Codex",
+          "contextualTitle": "SwiftUI"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "swiftUiCodex.analyze",
+        "title": "Analyser les vues SwiftUI du fichier",
+        "category": "SwiftUI avec Codex",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "swiftUiCodex.analyze",
+          "when": "view == swiftUiCodex.results",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "swiftUiCodex.analyze",
+          "when": "editorLangId == swift || resourceExtname == .swift",
+          "group": "navigation@10"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SwiftUI avec Codex",
+      "properties": {
+        "swiftUiCodex.executable": {
+          "type": "string",
+          "default": "codex",
+          "scope": "machine",
+          "description": "Commande Codex dans le PATH ou chemin absolu de l’exécutable (codex.exe sous Windows)."
+        }
+      }
+    }
+  }
+}
