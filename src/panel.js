@@ -9,24 +9,24 @@ function escape(value) {
 }
 
 const statusLabels = {
-  ok: ['✓', 'Aucun écart détecté'],
-  issue: ['✕', 'Écart détecté'],
-  profile: ['≈', 'À mesurer'],
-  unknown: ['?', 'Non évaluable']
+  ok: ['✓', 'No issues found'],
+  issue: ['✕', 'Issue found'],
+  profile: ['≈', 'Needs profiling'],
+  unknown: ['?', 'Insufficient evidence']
 }
 
 function principleRow(id, result, doc, fixing) {
   const warning = id === 'compact' && result.status === 'issue'
-  const [icon, status] = warning ? ['⚠', 'Risque sur petit écran'] : statusLabels[result.status]
+  const [icon, status] = warning ? ['⚠', 'Small-screen risk'] : statusLabels[result.status]
   const passages = result.passages.map((p, index) => {
-    const lines = p.start === p.end ? 'Ligne ' + p.start : 'Lignes ' + p.start + '–' + p.end
+    const lines = p.start === p.end ? 'Line ' + p.start : 'Lines ' + p.start + '–' + p.end
     const excerpt = doc.lineAt(p.start - 1).text.trim().slice(0, 100)
     const measure = p.kind === 'profile'
-    const action = measure ? '' : `<button class="apply" data-index="${index}"${fixing ? ' disabled' : ''}>Appliquer avec Codex</button>`
+    const action = measure ? '' : `<button class="apply" data-index="${index}"${fixing ? ' disabled' : ''}>Apply with Codex</button>`
     return `<li class="finding"><button class="passage" data-index="${index}">
       <span>${lines}</span><code>${escape(excerpt)}</code>
-    </button><p><strong>${measure ? 'Hypothèse de performance' : warning ? 'Risque sur petit écran' : 'Problème'}</strong> ${escape(p.reason)}</p>
-    <p><strong>${measure ? 'Vérification et optimisation' : 'Correction possible'}</strong> ${escape(p.suggestion)}</p>
+    </button><p><strong>${measure ? 'Performance hypothesis' : warning ? 'Small-screen risk' : 'Problem'}</strong> ${escape(p.reason)}</p>
+    <p><strong>${measure ? 'How to verify and optimize' : 'Suggested fix'}</strong> ${escape(p.suggestion)}</p>
     ${action}${chatButton(index)}</li>`
   }).join('')
   return `<details data-id="${id}"><summary>
@@ -42,8 +42,8 @@ function renderPanel(doc, state) {
   const body = state?.report
     ? Object.keys(principles).map(id => principleRow(id, state.report[id], doc, Boolean(state.controller))).join('')
     : (state?.message ? '<p role="status">' + escape(state.message) + '</p>' : '') +
-      (state?.controller ? '' : '<button id="analyze">Analyser les vues SwiftUI du fichier</button>')
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+      (state?.controller ? '' : '<button id="analyze">Review SwiftUI views in this file</button>')
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style nonce="${nonce}">

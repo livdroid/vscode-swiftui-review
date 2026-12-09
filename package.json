@@ -1,8 +1,8 @@
 {
   "name": "swiftui-codex",
-  "displayName": "SwiftUI avec Codex",
-  "description": "Qualité des vues SwiftUI, état, accessibilité et performances à mesurer dans Instruments.",
-  "version": "0.1.0",
+  "displayName": "SwiftUI Review with Codex",
+  "description": "Review SwiftUI view design, state, accessibility and performance with Instruments profiling suggestions.",
+  "version": "0.2.0",
   "publisher": "solid-local",
   "engines": {
     "vscode": "^1.85.0"
@@ -29,7 +29,7 @@
         {
           "type": "webview",
           "id": "swiftUiCodex.results",
-          "name": "SwiftUI avec Codex",
+          "name": "SwiftUI Review with Codex",
           "contextualTitle": "SwiftUI"
         }
       ]
@@ -37,8 +37,8 @@
     "commands": [
       {
         "command": "swiftUiCodex.analyze",
-        "title": "Analyser les vues SwiftUI du fichier",
-        "category": "SwiftUI avec Codex",
+        "title": "Review SwiftUI views in this file",
+        "category": "SwiftUI Review with Codex",
         "icon": "$(refresh)"
       }
     ],
@@ -59,13 +59,13 @@
       ]
     },
     "configuration": {
-      "title": "SwiftUI avec Codex",
+      "title": "SwiftUI Review with Codex",
       "properties": {
         "swiftUiCodex.executable": {
           "type": "string",
           "default": "codex",
           "scope": "machine",
-          "description": "Commande Codex dans le PATH ou chemin absolu de l’exécutable (codex.exe sous Windows)."
+          "description": "Codex command on PATH or the absolute path to the executable (codex.exe on Windows)."
         }
       }
     }

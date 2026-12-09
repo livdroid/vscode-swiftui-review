@@ -3,17 +3,17 @@ const assert = require('node:assert/strict')
 const { principles, parseReport } = require('../src/analysis')
 const { renderPanel } = require('../src/panel')
 
-test('une hypothèse de rendu est distinguée d’un défaut et ne propose pas de correction automatique', () => {
-  const clean = { status:'ok', summary:'Aucun écart.', findings:[] }
+test('a rendering hypothesis offers profiling without an automatic fix', () => {
+  const clean = { status:'ok', summary:'No issue.', findings:[] }
   const input = Object.fromEntries(Object.keys(principles).map(id => [id, clean]))
-  input.contrast = { pairs: [], unresolved: 'Fond inconnu.' }
-  input.performance = { status:'profile', summary:'Repeints à profiler.', findings:[
-    {kind:'profile',reason:'La zone animée peut repeindre ses voisins.',suggestion:'Mesurer dans Instruments en mode profile.',ranges:[{start:1,end:1}]}
+  input.contrast = { pairs: [], unresolved: 'Unknown background.' }
+  input.performance = { status:'profile', summary:'Repaints need profiling.', findings:[
+    {kind:'profile',reason:'The animation may repaint neighboring views.',suggestion:'Measure in Instruments in profile mode.',ranges:[{start:1,end:1}]}
   ]}
   const report = parseReport(JSON.stringify(input),1)
   const html = renderPanel({lineAt:()=>({text:'.drawingGroup()'})},{report,token:'test'})
-  assert.match(html,/Hypothèse de performance/)
-  assert.match(html,/Mesurer dans Instruments/)
+  assert.match(html,/Performance hypothesis/)
+  assert.match(html,/Measure in Instruments/)
   assert.doesNotMatch(html,/<button class="apply"/)
   input.performance.status='issue'
   assert.throws(()=>parseReport(JSON.stringify(input),1))
@@ -22,18 +22,18 @@ test('une hypothèse de rendu est distinguée d’un défaut et ne propose pas d
   assert.match(fixed,/<button class="apply"/)
 })
 
-test('un avertissement compact affiche le scénario, la ligne et une adaptation', () => {
-  const unknown = { status:'unknown', summary:'Contexte insuffisant.', findings:[] }
+test('small-screen warnings include a scenario, line and adaptation', () => {
+  const unknown = { status:'unknown', summary:'Insufficient context.', findings:[] }
   const input = Object.fromEntries(Object.keys(principles).map(id => [id, unknown]))
-  input.contrast = { pairs: [], unresolved: 'Fond inconnu.' }
-  input.compact = { status:'issue',summary:'Rangée trop large.',findings:[{
-    kind:'problem',reason:'Les deux blocs de 180 pt dépassent les 320 pt disponibles.',
-    suggestion:'Empiler les éléments et vérifier à 320 pt.',ranges:[{start:2,end:2}]
+  input.contrast = { pairs: [], unresolved: 'Unknown background.' }
+  input.compact = { status:'issue',summary:'Row is too wide.',findings:[{
+    kind:'problem',reason:'The two blocks of 180 pt exceed the available 320 pt.',
+    suggestion:'Stack the elements and verify at 320 pt.',ranges:[{start:2,end:2}]
   }]}
   const report = parseReport(JSON.stringify(input),4)
   const html = renderPanel({lineAt:()=>({text:'HStack { tiles }'})},{report,token:'compact'})
   assert.match(html,/icon warning/)
-  assert.match(html,/Ligne 2/)
-  assert.match(html,/Petits écrans et débordements/)
-  assert.match(html,/Empiler les éléments/)
+  assert.match(html,/Line 2/)
+  assert.match(html,/Small screens and overflow/)
+  assert.match(html,/Stack the elements/)
 })

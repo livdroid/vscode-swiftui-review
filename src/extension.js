@@ -16,7 +16,7 @@ function activate(context) {
   const openChat = createChats(vscode, context, 'swiftUiCodex')
   const cache = sessionCache(context)
   function cacheWarning(error) {
-    window.showWarningMessage('Mémoire de session indisponible. ' + error.message)
+    window.showWarningMessage('Session cache unavailable. ' + error.message)
   }
   const states = new Map()
   const sessionReports = new Map()
@@ -71,7 +71,7 @@ function activate(context) {
     const matches = saved.language === doc.languageId && saved.digest === fingerprint(doc.getText())
     const restored = matches
       ? { report: saved.report, token: randomUUID(), version: doc.version }
-      : { message: 'Le fichier a changé depuis sa dernière analyse. Relancez l’analyse.' }
+      : { message: 'The file has changed since its last review. Run the review again.' }
     states.set(doc, restored)
     return restored
   }
@@ -99,7 +99,7 @@ function activate(context) {
     state.controller?.abort()
     clearHighlights(doc)
     if (closed) states.delete(doc)
-    else states.set(doc, { message: 'Fichier modifié. Relancez l’analyse.' })
+    else states.set(doc, { message: 'File changed. Run the review again.' })
     if (doc === activeDocument()) refresh()
   }
 
@@ -119,9 +119,9 @@ function activate(context) {
   async function run() {
     const doc = activeDocument()
     if (!doc || (doc.languageId !== 'swift' && !doc.uri.path.toLowerCase().endsWith('.swift'))) {
-      return window.showInformationMessage('Ouvrez un fichier Swift contenant une vue SwiftUI.')
+      return window.showInformationMessage('Open a Swift file containing a SwiftUI view.')
     }
-    if (!doc.getText().trim()) return window.showInformationMessage('Le fichier est vide.')
+    if (!doc.getText().trim()) return window.showInformationMessage('The file is empty.')
     const version = doc.version
     const source = doc.getText()
     const lineCount = doc.lineCount
@@ -129,12 +129,12 @@ function activate(context) {
     states.get(doc)?.controller?.abort()
     clearHighlights(doc)
     const controller = new AbortController()
-    const state = { controller, version, token: randomUUID(), message: 'Analyse en cours…' }
+    const state = { controller, version, token: randomUUID(), message: 'Review in progress…' }
     states.set(doc, state)
     refresh()
     try {
       if (!view?.visible) await commands.executeCommand('swiftUiCodex.results.focus')
-      const report = await withCodex('Revue SwiftUI · ' + path.posix.basename(doc.uri.path), controller,
+      const report = await withCodex('SwiftUI review · ' + path.posix.basename(doc.uri.path), controller,
         binary => analyze(binary, language, source, lineCount, controller.signal))
       if (states.get(doc) === state && version === doc.version && !controller.signal.aborted) {
         const entry = { language, digest: fingerprint(source), report }
@@ -145,7 +145,7 @@ function activate(context) {
       }
     } catch (error) {
       if (states.get(doc) === state) {
-        state.message = controller.signal.aborted ? 'Analyse annulée.' : 'Échec de l’analyse. ' + error.message
+        state.message = controller.signal.aborted ? 'Review canceled.' : 'Review failed. ' + error.message
       }
     } finally {
       if (states.get(doc) === state) {
@@ -199,7 +199,7 @@ function activate(context) {
         correct(binary, doc.languageId, source, principles[id], passage, controller.signal))
       if (controller.signal.aborted || states.get(doc) !== state || doc.version !== state.version || doc.isClosed) return
       if (result.status === 'unavailable') {
-        window.showInformationMessage('Correction non appliquée. ' + result.explanation)
+        window.showInformationMessage('Fix not applied. ' + result.explanation)
         return
       }
       let start = doc.lineAt(passage.start - 1).range.start
@@ -211,14 +211,14 @@ function activate(context) {
       const range = new vscode.Range(start, end)
       const replacement = result.lines.join(doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n')
       if (doc.getText(range) === replacement) {
-        window.showInformationMessage('Codex a renvoyé le même code pour ce passage.')
+        window.showInformationMessage('Codex returned the same code for this passage.')
         return
       }
       const applied = await editor.edit(builder => builder.replace(range, replacement))
-      if (applied) window.showInformationMessage('Correction appliquée. Relancez l’analyse pour actualiser les résultats.')
-      else window.showWarningMessage('VS Code n’a pas appliqué la correction. Relancez l’analyse.')
+      if (applied) window.showInformationMessage('Fix applied. Run the review again to update the results.')
+      else window.showWarningMessage('VS Code did not apply the fix. Run the review again.')
     } catch (error) {
-      if (!controller.signal.aborted) window.showErrorMessage('Échec de la correction. ' + error.message)
+      if (!controller.signal.aborted) window.showErrorMessage('Fix failed. ' + error.message)
     } finally {
       if (states.get(doc) === state) {
         state.controller = undefined
