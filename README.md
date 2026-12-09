@@ -2,7 +2,7 @@
 
 Review a Swift file for view composition, state ownership, identity, layout and accessibility. The review also examines Dynamic Type, spacing, color contrast and work that could be profiled in Instruments.
 
-**[Download the VSIX · v0.3.0](https://github.com/livdroid/vscode-swiftui-review/releases/download/v0.3.0/swiftui-codex-0.3.0.vsix)**
+**[Download the latest VSIX](https://github.com/livdroid/vscode-swiftui-review/releases/latest/download/swiftui-codex.vsix)**
 
 ## Quick start
 
@@ -50,3 +50,5 @@ Across three initial Codex reviews of the same 100-line example file, the mean w
 ## Development
 
 To build the VSIX from source, run `npm run package` (Python 3 required). Press **F5** to launch the extension in a development window. Run `npm test` with Node.js 18+ to run its tests.
+
+Every push to the `release` branch runs the tests and publishes the same VSIX to GitHub Releases and the VS Code Marketplace. The package uses the major and minor version from `package.json` and the workflow run number as its patch version. Marketplace Trusted Publishing authorizes `release.yml` for this repository under the `livdroid` publisher.

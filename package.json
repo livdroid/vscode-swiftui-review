@@ -3,7 +3,12 @@
   "displayName": "SwiftUI Review",
   "description": "Review SwiftUI view design, state, accessibility and performance with Instruments profiling suggestions.",
   "version": "0.3.0",
-  "publisher": "solid-local",
+  "publisher": "livdroid",
+  "files": [
+    "src/**",
+    "docs/screenshots/*.png",
+    "examples/**"
+  ],
   "engines": {
     "vscode": "^1.85.0"
   },
