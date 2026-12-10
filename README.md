@@ -10,11 +10,15 @@ Review a Swift file for view composition, state ownership, identity, layout and 
 
 ## Quick start
 
-1. Install VS Code 1.85+ and sign in to Codex CLI or Claude Code on the machine hosting the workspace.
+1. For GitHub Copilot, use VS Code 1.90+ with Copilot enabled and sign in to GitHub. For Codex or Claude Code, use VS Code 1.85+ and sign in to the corresponding CLI on the machine hosting the workspace.
 2. Download the VSIX above. In VS Code, run **Extensions: Install from VSIX…** and select the downloaded file.
-3. Open a trusted workspace. In the review view, use **Select review provider** to choose Codex or Claude Code.
+3. Open a trusted workspace. In the review view, use **Select review provider** to choose Codex, Claude Code or GitHub Copilot.
 
-Open a Swift file and run **Review SwiftUI views in this file**. Click a finding to highlight its lines, **Ask a question** to discuss it or **Apply suggested fix** to edit the passage. The selected CLI receives the current buffer, including unsaved edits. Reports stay in memory until you quit VS Code. Each new report displays the provider and the model it reported.
+Open a Swift file and run **Review SwiftUI views in this file**. Click a finding to highlight its lines, **Ask a question** to discuss it or **Apply suggested fix** to edit the passage. The selected provider receives the current buffer, including unsaved edits. Reports stay in memory until you quit VS Code.
+
+GitHub Copilot uses the first Copilot model available to this extension in VS Code. Allow model access when prompted. The report displays the model ID used.
+
+Choose **Switch provider** inside an open chat or **Select review provider** in the review view. The next request uses the new provider. In a chat, it receives the finding and conversation so far. A reply already in progress finishes with its original provider unless you choose **Cancel reply**.
 
 ## Example review
 
@@ -44,7 +48,7 @@ The Library label uses explicit gray sRGB text on white. The calculated ratio is
 
 ## Token usage
 
-Across three initial Codex reviews of the same 100-line example file, the mean was **16,275 tokens per review**. The CLI reported an average of 15,082 input tokens (including 8,363 cached) and 1,193 output tokens. These measurements cover the initial review only. Model, cache reuse and findings affect usage. Claude Code was not benchmarked.
+Across three initial Codex reviews of the same 100-line example file, the mean was **16,275 tokens per review**. The CLI reported an average of 15,082 input tokens (including 8,363 cached) and 1,193 output tokens. These measurements cover the initial review only. Model, cache reuse and findings affect usage. Usage with Claude Code and GitHub Copilot has not been measured.
 
 ## Sources
 
