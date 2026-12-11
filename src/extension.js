@@ -1,3 +1,4 @@
+const { prepareReviewEdit } = require('./review-edit')
 const { configuredProvider, registerProviderPicker } = require('./provider')
 const vscode = require('vscode')
 const { createChats } = require('./chat')
@@ -42,6 +43,7 @@ function activate(context) {
       lastRender = undefined
       view.webview.options = { enableScripts: true, localResourceRoots: [] }
       const listener = view.webview.onDidReceiveMessage(message => {
+        if (message?.action === 'selectModel') return commands.executeCommand('swiftUiCodex.selectModel')
         if (message?.action === 'chat') return actOnPassage(message)
         if (message?.action === 'analyze') return run()
         if (message?.action === 'reveal' || message?.action === 'apply') return actOnPassage(message)
@@ -179,10 +181,11 @@ function activate(context) {
     }
     if (!passages.length) return
     if (action === 'apply') {
-      if (index === null || state.controller || passages[index].kind !== 'problem') return
+      if (index === null || state.controller || passages[index].kind !== 'problem' || passages[index].stale || passages[index].fixed) return
       return applyCorrection(editor, state, id, passages[index])
     }
-    const selected = index === null ? passages : [passages[index]]
+    const selected = (index === null ? passages : [passages[index]]).filter(p => !p.stale)
+    if (!selected.length) return
     const ranges = selected.map(({ start, end }) =>
       new vscode.Range(editor.document.lineAt(start - 1).range.start, editor.document.lineAt(end - 1).range.end))
     editor.setDecorations(highlight, ranges)
@@ -193,6 +196,23 @@ function activate(context) {
   async function applyCorrection(editor, state, id, passage) {
     const doc = editor.document
     const source = doc.getText()
+    let recorded = false
+    async function recordFix() {
+      if (states.get(doc) !== state || doc.isClosed) return
+      if (state.expectedEdit && doc.getText() !== state.expectedEdit.text) {
+        invalidate(doc, false)
+        return
+      }
+      state.expectedEdit?.update(state.report, doc, passage)
+      state.version = doc.version
+      passage.fixed = true
+      recorded = true
+      clearHighlights(doc)
+      const entry = { language: doc.languageId, digest: fingerprint(doc.getText()), report: state.report }
+      sessionReports.set(doc.uri.toString(), entry)
+      await cache('set', doc.uri.toString(), entry).catch(cacheWarning)
+    }
+
     const controller = new AbortController()
     state.controller = controller
     const title = 'Correction ' + principles[id] + ' · ' + path.posix.basename(doc.uri.path) + ' · L' + passage.start
@@ -216,15 +236,21 @@ function activate(context) {
         window.showInformationMessage('The review provider returned the same code for this passage.')
         return
       }
+      state.expectedEdit = prepareReviewEdit(source, [{ start: doc.offsetAt(start), end: doc.offsetAt(end), after: replacement }])
       const applied = await editor.edit(builder => builder.replace(range, replacement))
-      if (applied) window.showInformationMessage('Fix applied. Run the review again to update the results.')
+      if (applied) await recordFix()
       else window.showWarningMessage('VS Code did not apply the fix. Run the review again.')
     } catch (error) {
       if (!controller.signal.aborted) window.showErrorMessage('Fix failed. ' + error.message)
     } finally {
       if (states.get(doc) === state) {
         state.controller = undefined
-        if (doc === activeDocument()) view?.webview.postMessage({ action: 'fixFinished', token: state.token })
+        delete state.expectedEdit
+        if (recorded) {
+          lastRender = undefined
+          if (doc === activeDocument()) refresh()
+        } else if (doc.version !== state.version) invalidate(doc, false)
+        else if (doc === activeDocument()) view?.webview.postMessage({ action: 'fixFinished', token: state.token })
       }
     }
   }
@@ -236,7 +262,13 @@ function activate(context) {
     commands.registerCommand('swiftUiCodex.analyze', run),
     window.onDidChangeActiveTextEditor(refresh),
     workspace.onDidChangeTextDocument(event => {
-      if (event.contentChanges.length) invalidate(event.document, false)
+      if (!event.contentChanges.length) return
+      const pending = states.get(event.document)?.expectedEdit
+      if (pending && !pending.seen && event.document.getText() === pending.text) {
+        pending.seen = true
+        return
+      }
+      invalidate(event.document, false)
     }),
     workspace.onDidCloseTextDocument(doc => invalidate(doc, true)),
     { dispose() { for (const state of states.values()) state.controller?.abort() } }

@@ -15,19 +15,26 @@ const statusLabels = {
   unknown: ['?', 'Insufficient evidence']
 }
 
+function fixStatus(p) {
+  const badges = []
+  if (p.fixed) badges.push('<small class="ok">✓ Fix applied</small>')
+  if (p.stale && !p.fixed) badges.push('<small>Passage changed. Review again to update this finding.</small>')
+  return badges.join(' ')
+}
+
 function principleRow(id, result, doc, fixing) {
   const warning = id === 'compact' && result.status === 'issue'
   const [icon, status] = warning ? ['⚠', 'Small-screen risk'] : statusLabels[result.status]
   const passages = result.passages.map((p, index) => {
     const lines = p.start === p.end ? 'Line ' + p.start : 'Lines ' + p.start + '–' + p.end
-    const excerpt = doc.lineAt(p.start - 1).text.trim().slice(0, 100)
+    const excerpt = p.stale ? p.originalExcerpt : doc.lineAt(p.start - 1).text.trim().slice(0, 100)
     const measure = p.kind === 'profile'
-    const action = measure ? '' : `<button class="apply" data-index="${index}"${fixing ? ' disabled' : ''}>Apply suggested fix</button>`
-    return `<li class="finding"><button class="passage" data-index="${index}">
-      <span>${lines}</span><code>${escape(excerpt)}</code>
+    const action = measure || p.stale || p.fixed ? '' : `<button class="apply" data-index="${index}"${fixing ? ' disabled' : ''}>Apply suggested fix</button>`
+    return `<li class="finding"><button class="passage" data-index="${index}"${p.stale ? ' disabled' : ''}>
+      <span>${p.stale ? 'Previous location · ' : ''}${lines}</span><code>${escape(excerpt)}</code>
     </button><p><strong>${measure ? 'Performance hypothesis' : warning ? 'Small-screen risk' : 'Problem'}</strong> ${escape(p.reason)}</p>
     <p><strong>${measure ? 'How to verify and optimize' : 'Suggested fix'}</strong> ${escape(p.suggestion)}</p>
-    ${action}${chatButton(index)}</li>`
+    ${fixStatus(p)}${action}${chatButton(index)}</li>`
   }).join('')
   return `<details data-id="${id}"><summary>
     <span class="icon ${warning ? 'warning' : result.status}" aria-label="${status}">${icon}</span>
@@ -42,7 +49,7 @@ function renderPanel(doc, state) {
   const body = state?.report
     ? (state.report.engine ? '<p>' + escape(state.report.engine) + '</p>' : '') + Object.keys(principles).map(id => principleRow(id, state.report[id], doc, Boolean(state.controller))).join('')
     : (state?.message ? '<p role="status">' + escape(state.message) + '</p>' : '') +
-      (state?.controller ? '' : '<button id="analyze">Review SwiftUI views in this file</button>')
+      (state?.controller ? '' : '<button id="analyze">Review SwiftUI views in this file</button> <button id="selectModel">Select review model…</button>')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -104,6 +111,11 @@ function renderPanel(doc, state) {
   </style></head><body data-report="${escape(state?.token || '')}">${body}
   <script nonce="${nonce}">
   const api = acquireVsCodeApi();
+  const saved = api.getState();
+  if (saved && saved.token === document.body.dataset.report) {
+    for (const group of document.querySelectorAll('details')) group.open = saved.open.includes(group.dataset.id);
+    requestAnimationFrame(() => window.scrollTo(0, saved.scroll));
+  }
   window.addEventListener('message', ({data}) => {
     if (data?.action === 'fixFinished' && data.token === document.body.dataset.report) {
       document.querySelectorAll('.apply').forEach(button => { button.disabled = false; });
@@ -112,6 +124,7 @@ function renderPanel(doc, state) {
   document.addEventListener('click', event => {
     const control = event.target.closest('button, summary');
     if (!control) return;
+    if (control.id === 'selectModel') { api.postMessage({ action: 'selectModel' }); return; }
     if (control.id === 'analyze') { api.postMessage({ action: 'analyze' }); return; }
     const group = control.closest('details');
     if (control.tagName === 'SUMMARY' && group.open) return;
@@ -121,6 +134,8 @@ function renderPanel(doc, state) {
       return;
     }
     if (control.classList.contains('apply')) {
+      api.setState({token:document.body.dataset.report, scroll:window.scrollY,
+        open:Array.from(document.querySelectorAll('details[open]'), item => item.dataset.id)});
       document.querySelectorAll('.apply').forEach(button => { button.disabled = true; });
       api.postMessage({action: 'apply', token: document.body.dataset.report, id: group.dataset.id, index});
       return;

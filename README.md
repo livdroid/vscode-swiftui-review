@@ -14,9 +14,9 @@ Review a Swift file for view composition, state ownership, identity, layout and 
 2. Download the VSIX above. In VS Code, run **Extensions: Install from VSIX…** and select the downloaded file.
 3. Open a trusted workspace. In the review view, use **Select review provider** to choose Codex, Claude Code or GitHub Copilot.
 
-Open a Swift file and run **Review SwiftUI views in this file**. Click a finding to highlight its lines, **Ask a question** to discuss it or **Apply suggested fix** to edit the passage. The selected provider receives the current buffer, including unsaved edits. Reports stay in memory until you quit VS Code.
+Open a Swift file and run **Review SwiftUI views in this file**. Click a finding to highlight its lines, **Ask a question** to discuss it or **Apply suggested fix** to edit the passage. The selected provider receives the current buffer, including unsaved edits. A successful edit marks its card **✓ Fix applied** and keeps the review open. Run a fresh review to reassess the code. Reports stay in memory until you quit VS Code.
 
-GitHub Copilot uses the first Copilot model available to this extension in VS Code. Allow model access when prompted. The report displays the model ID used.
+Use **Select review model** in the review view toolbar to choose a model for the current provider. Codex and Claude also accept an exact model ID. Copilot lists models available to your VS Code account. Each provider remembers its selection for reviews, fixes and chat. Choose **Provider default** to reset a CLI or Copilot selection. The report displays the model used when the provider reports it.
 
 Choose **Switch provider** inside an open chat or **Select review provider** in the review view. The next request uses the new provider. In a chat, it receives the finding and conversation so far. A reply already in progress finishes with its original provider unless you choose **Cancel reply**.
 
